@@ -63,7 +63,7 @@ bind('#lighting','light',v=>{scene.background.set(v==='dark'?'#26313e':v==='warm
 $('#rotate').onclick=()=>{controls.autoRotate=!controls.autoRotate;$('#rotate').classList.toggle('active',controls.autoRotate);$('#rotate').setAttribute('aria-pressed',String(controls.autoRotate))};$('#reset').onclick=resetCamera;
 $('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#notice').textContent='请在独立浏览器中使用全屏。'}};
 $('#restore').onclick=()=>{['#products','#colors','#body-material','#finish','#metals','#caps','#view','#lighting'].forEach(id=>$(id).querySelector('button').click());controls.autoRotate=false;$('#rotate').classList.remove('active');$('#rotate').setAttribute('aria-pressed','false');$('#notice').textContent='已恢复初始方案'};
-$('#save').onclick=()=>{if(!model){$('#notice').textContent='请等待模型加载完成';return}renderer.render(scene,camera);const a=document.createElement('a');a.download=`扎日神山酒-${productNames[state.product]}-${colorNames[state.color]}.png`;a.href=renderer.domElement.toDataURL('image/png');a.click();$('#notice').textContent='方案图片已导出'};
+$('#save').onclick=()=>{if(!model){$('#notice').textContent='请等待模型加载完成';return}renderer.render(scene,camera);const a=document.createElement('a');a.download=`扎日藏白酒-${productNames[state.product]}-${colorNames[state.color]}.png`;a.href=renderer.domElement.toDataURL('image/png');a.click();$('#notice').textContent='方案图片已导出'};
 new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();resetCamera()}).observe(host);resetCamera();summary();renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
 
 
