@@ -1,9 +1,10 @@
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {DRACOLoader} from './vendor/DRACOLoader.js';
 const $=s=>document.querySelector(s), host=$('#viewport');
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.append(renderer.domElement);
+const mobile=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1)||new URLSearchParams(location.search).get('quality')==='mobile';
+const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:true,preserveDrawingBuffer:true,powerPreference:mobile?'low-power':'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:2));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.append(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#e9e5dc');const camera=new THREE.PerspectiveCamera(32,1,.001,20);const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=.22;controls.maxDistance=.95;controls.maxPolarAngle=Math.PI*.53;controls.autoRotateSpeed=.7;
 const pmrem=new THREE.PMREMGenerator(renderer);
 const studio=new THREE.Scene();studio.background=new THREE.Color('#171d24');
@@ -11,7 +12,7 @@ const studioWall=new THREE.Mesh(new THREE.BoxGeometry(10,8,10),new THREE.MeshBas
 function reflectionCard(x,y,z,w,h,power){const card=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color().setScalar(power),side:THREE.DoubleSide}));card.position.set(x,y,z);card.lookAt(0,0,0);studio.add(card)}
 reflectionCard(-3,1,2,1.3,5,5);reflectionCard(3,1,-1,.65,5,7);reflectionCard(0,3,1,4,2,2.5);reflectionCard(-1,0,-4,3,3,1.2);
 scene.environment=pmrem.fromScene(studio,.015).texture;scene.environmentIntensity=.85;
-const light=new THREE.DirectionalLight(0xffefdc,3);light.position.set(-.3,.5,.4);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.camera.left=-.4;light.shadow.camera.right=.4;light.shadow.camera.top=.4;light.shadow.camera.bottom=-.4;light.shadow.camera.near=.01;light.shadow.camera.far=2;light.shadow.bias=-.0001;scene.add(light);const fill=new THREE.DirectionalLight(0xdceaff,1.5);fill.position.set(.3,.2,-.2);scene.add(fill);
+const light=new THREE.DirectionalLight(0xffefdc,3);light.position.set(-.3,.5,.4);light.castShadow=true;light.shadow.mapSize.set(mobile?512:2048,mobile?512:2048);light.shadow.camera.left=-.4;light.shadow.camera.right=.4;light.shadow.camera.top=.4;light.shadow.camera.bottom=-.4;light.shadow.camera.near=.01;light.shadow.camera.far=2;light.shadow.bias=-.0001;scene.add(light);const fill=new THREE.DirectionalLight(0xdceaff,1.5);fill.position.set(.3,.2,-.2);scene.add(fill);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshStandardMaterial({color:'#e9e5dc',roughness:.32,metalness:.08}));ground.rotation.x=-Math.PI/2;ground.position.y=-.001;ground.receiveShadow=true;scene.add(ground);
 const woodCanvas=document.createElement('canvas');woodCanvas.width=512;woodCanvas.height=512;const woodCtx=woodCanvas.getContext('2d');const pixels=woodCtx.createImageData(512,512);
 for(let y=0;y<512;y++)for(let x=0;x<512;x++){const w=x+7*Math.sin(y*.012)+3*Math.sin(y*.033);const grain=.5+.26*Math.sin(w*.27)+.13*Math.sin(w*.89)+.08*Math.sin(w*2.31+y*.013);const k=(y*512+x)*4;pixels.data[k]=110+grain*70;pixels.data[k+1]=66+grain*58;pixels.data[k+2]=33+grain*35;pixels.data[k+3]=255}woodCtx.putImageData(pixels,0,0);
@@ -37,13 +38,13 @@ function recolorLabel(m){m.onBeforeCompile=shader=>{shader.uniforms.labelInk={va
  float blueInk=smoothstep(0.12,0.42,(diffuseColor.b-max(diffuseColor.r,diffuseColor.g))/max(diffuseColor.b,0.001));
  diffuseColor.rgb=mix(diffuseColor.rgb,labelInk*clamp(diffuseColor.b/0.027,0.6,1.5),blueInk);
  `)};m.customProgramCacheKey=()=> 'dec05-label';m.needsUpdate=true}
-async function loadPackage(i){if(packageTextures[i])return packageTextures[i];const tl=new THREE.TextureLoader();const ts=await Promise.all(['','-orm','-normal'].map((suffix,j)=>tl.loadAsync(`./assets/package-${i}${j===0?'-dec05':suffix}.webp`)));ts.forEach((t,j)=>{t.flipY=false;t.colorSpace=j===0?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy()});return packageTextures[i]=ts}
+async function loadPackage(i){if(packageTextures[i])return packageTextures[i];const tl=new THREE.TextureLoader();const ts=await Promise.all(['','-orm','-normal'].map((suffix,j)=>tl.loadAsync(`./assets/package-${i}${j===0?'-dec05':suffix}${mobile?'-mobile.png':'.webp'}`)));ts.forEach((t,j)=>{t.flipY=false;t.colorSpace=j===0?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=mobile?2:renderer.capabilities.getMaxAnisotropy()});return packageTextures[i]=ts}
 async function applyColor(i){state.color=Number(i);ink.set({1:'#03162e',2:'#061d52',3:'#97051c'}[i]);packageSides.forEach(m=>m.color.copy(ink));summary();try{const ts=await loadPackage(i);if(state.color!==Number(i))return;packagePrint.forEach(m=>{ts.forEach(t=>t.channel=m.userData.uvChannel);m.map=ts[0];m.metalnessMap=m.roughnessMap=ts[1];m.normalMap=ts[2];m.needsUpdate=true})}catch(e){$('#notice').textContent='包装贴图加载失败，请重新选择颜色重试。';console.error(e)}}
 function applyBody(){bodies.forEach(m=>{const g=state.body==='glass';m.color.set(g?'#ffffff':'#fffaf1');m.side=THREE.FrontSide;m.metalness=0;m.roughness=g?.06:.24;m.transmission=g?1:0;m.thickness=g?.003:0;m.ior=1.52;m.attenuationColor.set('#bdd4c7');m.attenuationDistance=.5;m.envMapIntensity=g?.9:1;m.clearcoat=g?0:1;m.clearcoatRoughness=.12;m.needsUpdate=true});summary()}
 function applyCap(){caps.forEach(m=>{if(state.cap==='original'){m.color.copy(m.userData.originalColor);m.metalness=m.userData.originalMetal;m.roughness=m.userData.originalRough;m.map=null;}else{const k=state.cap;m.map=k==='wood'?woodTexture:null;m.color.set({gold:'#cbbb8c',silver:'#d5d8dd',black:'#151719',white:'#fffaf1',wood:'#ffffff'}[k]);m.metalness=['gold','silver'].includes(k)?.88:0;m.roughness=k==='wood'?.43:.25}m.needsUpdate=true});summary()}
 function applyMetal(){metals.forEach(m=>{m.anisotropy=0;m.color.set(state.metal==='gold'?'#cbbb8c':'#d5d8dd');m.metalness=.88;m.roughness=.3});summary()}
-const draco=new DRACOLoader().setDecoderPath('./vendor/draco/').setDecoderConfig({type:'wasm'});
-new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/bottles-dec05.glb',e=>{if(e.total)$('#loading').textContent=`正在载入两款瓶型 ${Math.round(e.loaded/e.total*100)}%`}).then(async g=>{
+const draco=new DRACOLoader().setDecoderPath('./vendor/draco/').setDecoderConfig({type:'wasm'}).setWorkerLimit(mobile?1:2);
+new GLTFLoader().setDRACOLoader(draco).loadAsync(mobile?'./assets/bottles-mobile-dec05.glb':'./assets/bottles-dec05.glb',e=>{if(e.total){const percent=Math.round(e.loaded/e.total*100);$('#loading').textContent=percent===100?'下载完成，正在生成三维模型…':`正在载入两款瓶型 ${percent}%`}}).then(async g=>{
  model=g.scene;scene.add(model);['chain','hat','package'].forEach(k=>roots[k]=model.getObjectByName(k));roots.chain.rotation.y=-Math.PI/2;roots.hat.rotation.y=-Math.PI/2;
  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;let p=o;while(p&&!p.userData.role)p=p.parent;const role=p?.userData.role;
  const ms=Array.isArray(o.material)?o.material:[o.material];const copies=ms.map(original=>{let m=original.clone();
@@ -53,9 +54,9 @@ new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/bottles-dec05.glb',e=
  else if(m.name.includes('原稿印刷')){m.userData.uvChannel=m.map?.channel||0;packagePrint.push(m);m.metalness=1;m.roughness=1}
  else if(m.name.includes('藏蓝包纸'))packageSides.push(m);
  else if(/香槟金|保留光面|编织|拉丝银/.test(m.name))metals.push(m);
- if(m.map)m.map.anisotropy=renderer.capabilities.getMaxAnisotropy();return m});o.material=Array.isArray(o.material)?copies:copies[0];
- });applyBody();applyMetal();applyCap();await applyColor(state.color);visibility();$('#loading').hidden=true;window.showroomReady=true;
-}).catch(e=>{$('#loading').textContent='模型加载失败，请刷新重试。';console.error(e)});
+ if(m.map)m.map.anisotropy=mobile?2:renderer.capabilities.getMaxAnisotropy();return m});o.material=Array.isArray(o.material)?copies:copies[0];
+ });applyBody();applyMetal();applyCap();visibility();$('#loading').hidden=true;window.showroomReady=true;draco.dispose();applyColor(state.color);
+}).catch(e=>{draco.dispose();window.showroomFailure(e,'model');console.error(e)});
 function bind(id,key,fn){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;state[key]=b.dataset[key];active(id,state[key]);fn(state[key])}}
 bind('#products','product',visibility);bind('#view','view',visibility);bind('#colors','color',applyColor);bind('#body-material','body',applyBody);bind('#caps','cap',applyCap);bind('#metals','metal',applyMetal);
 bind('#finish','finish',v=>{labels.forEach(m=>m.roughness=Number(v));summary()});
@@ -64,6 +65,7 @@ $('#rotate').onclick=()=>{controls.autoRotate=!controls.autoRotate;$('#rotate').
 $('#fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#notice').textContent='请在独立浏览器中使用全屏。'}};
 $('#restore').onclick=()=>{['#products','#colors','#body-material','#finish','#metals','#caps','#view','#lighting'].forEach(id=>$(id).querySelector('button').click());controls.autoRotate=false;$('#rotate').classList.remove('active');$('#rotate').setAttribute('aria-pressed','false');$('#notice').textContent='已恢复初始方案'};
 $('#save').onclick=()=>{if(!model){$('#notice').textContent='请等待模型加载完成';return}renderer.render(scene,camera);const a=document.createElement('a');a.download=`扎日藏白酒-${productNames[state.product]}-${colorNames[state.color]}.png`;a.href=renderer.domElement.toDataURL('image/png');a.click();$('#notice').textContent='方案图片已导出'};
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();renderer.setAnimationLoop(null);window.showroomFailure(new Error('手机图形资源不足'),'graphics')});
 new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();resetCamera()}).observe(host);resetCamera();summary();renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
 
 
