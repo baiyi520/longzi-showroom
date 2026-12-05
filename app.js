@@ -1,3 +1,5 @@
+import {downloadModel} from './download-model.js';
+import mobileManifest from './mobile-manifest.js';
 import * as THREE from './vendor/three.module.js';
 import {OrbitControls} from './vendor/OrbitControls.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -44,7 +46,14 @@ function applyBody(){bodies.forEach(m=>{const g=state.body==='glass';m.color.set
 function applyCap(){caps.forEach(m=>{if(state.cap==='original'){m.color.copy(m.userData.originalColor);m.metalness=m.userData.originalMetal;m.roughness=m.userData.originalRough;m.map=null;}else{const k=state.cap;m.map=k==='wood'?woodTexture:null;m.color.set({gold:'#cbbb8c',silver:'#d5d8dd',black:'#151719',white:'#fffaf1',wood:'#ffffff'}[k]);m.metalness=['gold','silver'].includes(k)?.88:0;m.roughness=k==='wood'?.43:.25}m.needsUpdate=true});summary()}
 function applyMetal(){metals.forEach(m=>{m.anisotropy=0;m.color.set(state.metal==='gold'?'#cbbb8c':'#d5d8dd');m.metalness=.88;m.roughness=.3});summary()}
 const draco=new DRACOLoader().setDecoderPath('./vendor/draco/').setDecoderConfig({type:'wasm'}).setWorkerLimit(mobile?1:2);
-new GLTFLoader().setDRACOLoader(draco).loadAsync(mobile?'./assets/bottles-mobile-dec05.glb':'./assets/bottles-dec05.glb',e=>{if(e.total){const percent=Math.round(e.loaded/e.total*100);$('#loading').textContent=percent===100?'下载完成，正在生成三维模型…':`正在载入两款瓶型 ${percent}%`}}).then(async g=>{
+const loader=new GLTFLoader().setDRACOLoader(draco);
+async function loadModel(){
+ if(!mobile)return loader.loadAsync('./assets/bottles-dec05.glb',e=>{if(e.total)$('#loading').textContent=`正在下载模型 ${Math.round(e.loaded/e.total*100)}%`});
+ const buffer=await downloadModel(mobileManifest,{onProgress:(loaded,total,retrying)=>{$('#loading').textContent=`正在下载模型 ${Math.round(loaded/total*100)}%${retrying?' · 连接中断，自动重试中…':''}`}});
+ $('#loading').textContent='下载完成，正在生成三维模型…';
+ return loader.parseAsync(buffer,'./assets/');
+}
+loadModel().then(async g=>{
  model=g.scene;scene.add(model);['chain','hat','package'].forEach(k=>roots[k]=model.getObjectByName(k));roots.chain.rotation.y=-Math.PI/2;roots.hat.rotation.y=-Math.PI/2;
  model.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;let p=o;while(p&&!p.userData.role)p=p.parent;const role=p?.userData.role;
  const ms=Array.isArray(o.material)?o.material:[o.material];const copies=ms.map(original=>{let m=original.clone();
